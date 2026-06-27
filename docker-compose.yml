@@ -1,0 +1,65 @@
+version: "3.8"
+
+services:
+  # =========================
+  # DATABASE (MySQL 8)
+  # =========================
+  database:
+    image: mysql:8.0
+    container_name: satisfaction_db
+
+    # FIX IMPORTANT pour GLPI + clients Windows
+    command: --default-authentication-plugin=mysql_native_password
+
+    environment:
+      MYSQL_ROOT_PASSWORD: glpi_root_password
+      MYSQL_DATABASE: glpi_db
+      MYSQL_USER: glpi_user
+      MYSQL_PASSWORD: glpi_password
+
+    ports:
+      - "3308:3306" 
+
+    volumes:
+      - db_data:/var/lib/mysql
+
+    restart: unless-stopped
+
+
+  # =========================
+  # GLPI APPLICATION
+  # =========================
+  glpi-platform:
+    build: .
+    container_name: satisfaction_glpi
+
+    ports:
+      - "8090:80"
+
+    depends_on:
+      - database
+
+    environment:
+      DB_HOST: database
+      DB_PORT: 3306
+      DB_NAME: glpi_db
+      DB_USER: glpi_user
+      DB_PASSWORD: glpi_password
+
+    volumes:
+      - type: bind
+        source: ./satisfactionai
+        target: /var/www/html/plugins/satisfactionai
+
+    restart: unless-stopped
+
+# =========================
+# VOLUMES
+# =========================
+volumes:
+  db_data:
+
+networks:
+  default:
+    name: ilem-group-network
+    external: true
